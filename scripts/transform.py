@@ -1,12 +1,8 @@
 import pandas as pd
 
 def transform_data(CIS_bdpm_df, CIS_CIP_bdpm_df, CIS_COMPO_bdpm_df, CIS_CPD_bdpm_df):
-    """
-    Transformation sécurisée des fichiers BDPM.
-    Retourne un DataFrame final prêt pour analyse.
-    """
+    
 
-    # ---- Table CIS_bdpm ----
     if not CIS_bdpm_df.empty:
         if 'denomination_du_medicament' in CIS_bdpm_df.columns:
             CIS_bdpm_df['denomination_du_medicament'] = CIS_bdpm_df['denomination_du_medicament'].fillna("Unknown")
@@ -15,7 +11,6 @@ def transform_data(CIS_bdpm_df, CIS_CIP_bdpm_df, CIS_COMPO_bdpm_df, CIS_CPD_bdpm
     else:
         CIS_bdpm_df = pd.DataFrame(columns=['cis_code', 'denomination_du_medicament', 'form_pharmaceutique', 'titulaire', 'survaillance_reinforce'])
 
-    # ---- Table CIS_CIP_bdpm ----
     if not CIS_CIP_bdpm_df.empty:
         for col in ['livelle_de_apresentation', 'date_De_commerce', 'prix_publique', 'price_prive']:
             if col in CIS_CIP_bdpm_df.columns:
