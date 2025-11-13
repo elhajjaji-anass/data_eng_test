@@ -1,0 +1,14 @@
+version: '3.8'
+
+services:
+  bdpm-dashboard:
+    build: .
+    container_name: bdpm-dashboard
+    ports:
+      - "8501:8501"  # expose Streamlit
+    volumes:
+      - ./data:/app/data   # monte ton dossier data local dans le conteneur
+      - .:/app             # monte le projet complet pour dev rapide
+    environment:
+      - PYTHONUNBUFFERED=1
+    command: streamlit run dashboard.py --server.port=8501 --server.address=0.0.0.0

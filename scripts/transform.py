@@ -1,33 +1,56 @@
 import pandas as pd
-#from extract import extract_data
 
-def transform_data(): 
-    #----handling missing values----
+def transform_data(CIS_bdpm_df, CIS_CIP_bdpm_df, CIS_COMPO_bdpm_df, CIS_CPD_bdpm_df):
+    """
+    Transformation sécurisée des fichiers BDPM.
+    Retourne un DataFrame final prêt pour analyse.
+    """
 
-    #---Table 1---
-    CIS_bdpm_df['denomination_du_medicament'] = CIS_bdpm_df['denomination_du_medicament'].fillna("Unknown")
-    CIS_bdpm_df['date_de_amm'] = pd.to_datetime(['date_de_amm'])
+    # ---- Table CIS_bdpm ----
+    if not CIS_bdpm_df.empty:
+        if 'denomination_du_medicament' in CIS_bdpm_df.columns:
+            CIS_bdpm_df['denomination_du_medicament'] = CIS_bdpm_df['denomination_du_medicament'].fillna("Unknown")
+        if 'date_de_amm' in CIS_bdpm_df.columns:
+            CIS_bdpm_df['date_de_amm'] = pd.to_datetime(CIS_bdpm_df['date_de_amm'], errors='coerce')
+    else:
+        CIS_bdpm_df = pd.DataFrame(columns=['cis_code', 'denomination_du_medicament', 'form_pharmaceutique', 'titulaire', 'survaillance_reinforce'])
 
-    #---Table 2----
-    CIS_CIP_bdpm_df['livelle_de_apresentation'] = CIS_CIP_bdpm_df['livelle_de_apresentation'].fillna("Unknown")
-    CIS_CIP_bdpm_df['date_De_commerce'] = pd.to_datetime(CIS_CIP_bdpm_df['date_De_commerce'])
-    CIS_CIP_bdpm_df['prix_publique'] = CIS_CIP_bdpm_df['prix_publique'].fillna(0)
-    CIS_CIP_bdpm_df['price_prive'] = CIS_CIP_bdpm_df['price_prive'].fillna(CIS_CIP_bdpm_df['price_prive'].mean())
+    # ---- Table CIS_CIP_bdpm ----
+    if not CIS_CIP_bdpm_df.empty:
+        for col in ['livelle_de_apresentation', 'date_De_commerce', 'prix_publique', 'price_prive']:
+            if col in CIS_CIP_bdpm_df.columns:
+                if 'date' in col.lower():
+                    CIS_CIP_bdpm_df[col] = pd.to_datetime(CIS_CIP_bdpm_df[col], errors='coerce')
+                else:
+                    CIS_CIP_bdpm_df[col] = CIS_CIP_bdpm_df[col].fillna("0")
+    else:
+        CIS_CIP_bdpm_df = pd.DataFrame(columns=['cis_code', 'cip7_code', 'cip13_code'])
 
-    #----Table 3----
+    # ---- Table CIS_COMPO_bdpm ----
+    if not CIS_COMPO_bdpm_df.empty:
+        for col in ['pharma_element', 'nom_de_substance', 'component_nature', 'num_de_liason']:
+            if col in CIS_COMPO_bdpm_df.columns:
+                CIS_COMPO_bdpm_df[col] = CIS_COMPO_bdpm_df[col].fillna("Unknown")
+    else:
+        CIS_COMPO_bdpm_df = pd.DataFrame(columns=['cis_code', 'pharma_element', 'code_de_substance', 'nom_de_substance', 'dosage'])
 
-    CIS_COMPO_bdpm_df['pharma_element'] = CIS_COMPO_bdpm_df['pharma_element'].fillna("Unknown")
-    CIS_COMPO_bdpm_df['nom_de_substance'] = CIS_COMPO_bdpm_df['nom_de_substance'].fillna("Unknown")
-    CIS_COMPO_bdpm_df['component_nature'] = CIS_COMPO_bdpm_df['component_nature'].fillna("Unknown")
-    CIS_COMPO_bdpm_df['num_de_liason'] = CIS_COMPO_bdpm_df['num_de_liason'].fillna(0)
+    # ---- Table CIS_CPD_bdpm ----
+    if CIS_CPD_bdpm_df.empty:
+        CIS_CPD_bdpm_df = pd.DataFrame(columns=['cis_code', 'condition_d_prescription'])
 
-    #----Fusion Tables--------
+    # ---- Merge ----
+    df_final = CIS_bdpm_df.merge(CIS_CIP_bdpm_df, on='cis_code', how='left')
+    df_final = df_final.merge(CIS_COMPO_bdpm_df, on='cis_code', how='left')
+    df_final = df_final.merge(CIS_CPD_bdpm_df, on='cis_code', how='left')
 
-    df_1 = CIS_bdpm_df.merge(CIS_CIP_bdpm_df, on= 'cis_code', how = 'left')
-    df_2 = df1.merge(CIS_COMPO_bdpm_df, on = 'cis_code', how = 'left')
-    df_final = df_2.merge(CIS_CPD_bdpm_df, on = 'cis_code', how ='left')
+    # ---- Colonnes finales (existantes uniquement) ----
+    final_columns = [
+        "cis_code", "denomination_du_medicament", "form_pharmaceutique", "cip7_code",
+        "titulaire", "survaillance_reinforce", "cip13_code", "pharma_element",
+        "code_de_substance", "nom_de_substance", "dosage", "condition_d_prescription"
+    ]
+    existing_columns = [col for col in final_columns if col in df_final.columns]
+    df_final = df_final[existing_columns]
 
+    print("✅ Données transformées avec succès. Taille finale :", df_final.shape)
     return df_final
-
-
-    
